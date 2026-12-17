@@ -11,6 +11,8 @@ def analyze(data):
     grams_per_meter = pi * (diameter / 2) ** 2 * density
     rows = []
     total = 0
+    if not isinstance(data["jobs"], list):
+        raise ValueError("Expected a list of jobs")
     for label, length in data["jobs"]:
         if not isinstance(label, str) or not label.strip() or type(length) not in (int, float) or not isfinite(length) or length < 0:
             raise ValueError("Each job needs a name and a finite nonnegative length")
@@ -18,7 +20,8 @@ def analyze(data):
         total += mass
         rows.append({"job": label, "grams": round(mass, 3)})
     planned = total * (1 + waste)
-    return {"filamentGrams": round(total, 3), "budgetedGrams": round(planned, 3),
+    return {"shortfallGrams": round(max(0, planned - available), 3),
+            "filamentGrams": round(total, 3), "budgetedGrams": round(planned, 3),
             "remainingGrams": round(available - planned, 3), "fits": planned <= available, "jobs": rows}
 
 if __name__ == "__main__":
@@ -27,7 +30,7 @@ if __name__ == "__main__":
     import sys
     try:
         path, = sys.argv[1:]
-        result = analyze(json.loads(Path(path).read_text(encoding="utf-8")))
+        result = analyze(json.loads(Path(path).read_text(encoding="utf-8-sig")))
         print(json.dumps(result, ensure_ascii=True, allow_nan=False))
     except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError) as error:
         print(f"Invalid input: {error}", file=sys.stderr)
